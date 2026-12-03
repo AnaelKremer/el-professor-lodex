@@ -10,5 +10,6 @@
   "private": true,
   "overrides": {
     "ws": "8.23.1"
-  }
+  },
+  "license": "CECILL-2.1"
 }

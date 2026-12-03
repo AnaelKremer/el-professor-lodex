@@ -302,3 +302,12 @@ Ils pourront être déposés dans la rubrique Issues du dépôt GitHub.
 ---
 
 *El Professor LODEX — Je m'occupe de la technique, vous faites les choix.*
+## Licence
+
+El Professor LODEX est distribué sous licence libre CeCILL v2.1.
+
+Cette licence autorise l'utilisation, la modification et la redistribution
+du logiciel dans les conditions définies par celle-ci.
+
+- [Texte intégral de la licence](LICENSE)
+- [Site officiel de la licence CeCILL](https://cecill.info/)
