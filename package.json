@@ -1,0 +1,14 @@
+{
+  "name": "el-professor-lodex",
+  "version": "0.1.0",
+  "description": "Assistant interactif en ligne de commande pour LODEX",
+  "scripts": {},
+  "keywords": [],
+  "dependencies": {
+    "socket.io-client": "^4.8.4"
+  },
+  "private": true,
+  "overrides": {
+    "ws": "8.23.1"
+  }
+}

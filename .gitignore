@@ -1,0 +1,19 @@
+# Dépendances Node.js
+node_modules/
+
+# Sauvegardes et fichiers temporaires
+*.bak
+*.bak-*
+*.tmp
+*.log
+
+# Identifiants et configuration locale
+.env
+.env.*
+*.cookie
+*.cookies
+cookies.txt
+
+# Fichiers système et éditeurs
+.DS_Store
+.vscode/
