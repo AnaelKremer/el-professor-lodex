@@ -10,7 +10,7 @@ El Professor LODEX est un assistant interactif en ligne de commande permettant d
 
 Il s'appuie sur l'API de LODEX pour automatiser certaines opérations répétitives et faciliter la création de sites de valorisation de données.
 
-> **Version 0.1.0 — Proof of Concept (POC)**
+> **Proof of Concept (POC) — Version expérimentale**
 >
 > Ce projet est expérimental. Il est recommandé de l'utiliser sur des instances de test.
 
@@ -29,12 +29,15 @@ Il ne remplace pas l'interface d'administration de LODEX, mais constitue un outi
 - Suivi de la progression des imports en temps réel.
 - Détection automatique des types de données.
 - Déclaration et formatage automatique des champs.
+- Génération automatique de libellés lisibles.
+- Renseignement des noms internes avec indication du type de données.
+- Identification visuelle des types et usages des champs.
 - Conversion des nombres et des booléens en chaînes de caractères.
 - Gestion de la visibilité des champs.
 - Configuration des syndications.
 - Configuration des facettes.
 - Configuration des champs de recherche.
-- Création de graphiques.
+- Création individuelle ou simultanée de plusieurs graphiques.
 - Publication et dépublication.
 - Consultation du statut de l'instance.
 - Réinitialisation de l'instance avec confirmation explicite.
@@ -62,18 +65,321 @@ Un menu interactif permet d'accéder directement aux différentes fonctionnalit�
 
 Les commandes peuvent également être exécutées individuellement depuis le terminal.
 
-## Graphiques disponibles
+## 🧠 Une configuration intelligente des champs
+
+El Professor LODEX ne se contente pas de déclarer les colonnes d'un jeu de données. Il analyse leur contenu et propose une configuration adaptée, indépendamment de la structure initiale des données.
+
+Les illustrations suivantes s'appuient sur un corpus de 100 notices bibliographiques.
+
+### Détection automatique des types de données
+
+Par défaut, le professeur analyse les 100 premiers documents importés afin d'identifier les types de données réellement présents dans chaque colonne.
+
+| Type détecté | Description |
+|---|---|
+| `string` | Chaîne de caractères |
+| `number` | Valeur numérique |
+| `boolean` | Booléen |
+| `array` | Tableau homogène de valeurs simples |
+| `object` | Objet JSON |
+| `array<object>` | Tableau d'objets |
+| `array<array>` | Tableau de tableaux |
+| `array<mixed>` | Tableau contenant différents types de valeurs |
+| `mixed` | Colonne contenant plusieurs types de données |
+| `unknown` | Type indéterminé |
+
+Les valeurs nulles et les tableaux vides sont ignorés lors de cette analyse.
+
+La taille de l'échantillon peut également être personnalisée.
+
+<p align="center">
+  <img src="./docs/image/typeDetection.png" alt="Détection automatique des types de données">
+</p>
+
+### Génération de libellés à partir des noms de colonnes
+
+Les noms des colonnes provenant d'une API ou d'un fichier de données ne sont pas toujours adaptés à un affichage destiné aux utilisateurs.
+
+Le professeur peut automatiquement générer des libellés plus lisibles en tenant compte des différentes conventions de nommage : camelCase, PascalCase, snake_case ou kebab-case.
+
+| Colonne d'origine | Libellé généré |
+|---|---|
+| `publicationYear` | Publication Year |
+| `publication_date` | Publication Date |
+| `isOpenAccess` | Is Open Access |
+| `author-name` | Author Name |
+| `DOI` | DOI |
+| `nombreCitations` | Nombre Citations |
+| `paysAffiliation` | Pays Affiliation |
+| `apc_list` | Apc List |
+| `display_name` | Display Name |
+
+Cette transformation concerne uniquement le libellé du champ LODEX. Les noms des colonnes et les données d'origine ne sont pas modifiés.
+
+### Des noms internes explicites
+
+Lors de la déclaration d'un champ, le professeur renseigne automatiquement son nom interne en associant le nom de la colonne d'origine au type de données final.
+
+| Colonne d'origine | Libellé | Nom interne |
+|---|---|---|
+| `abstract` | Abstract | `abstract (string)` |
+| `apc_list` | Apc List | `apc_list (object)` |
+| `apc_paid` | Apc Paid | `apc_paid (object)` |
+| `awards` | Awards | `awards (array<object>)` |
+| `biblio` | Biblio | `biblio (object)` |
+
+Cette convention facilite l'administration de l'instance, notamment lorsque le nombre de champs devient important.
+
+Elle permet de retrouver rapidement la colonne d'origine et de connaître la nature des données manipulées, sans avoir à consulter la configuration de chaque champ.
+
+**Résultat dans l'interface d'administration de LODEX :**
+
+<p align="center">
+  <img src="./docs/image/internalNames.png" alt="Noms internes des champs dans LODEX">
+</p>
+
+### Conversion des types de données
+
+Lors de la création automatique des champs, le professeur propose de convertir les valeurs numériques et les booléens en chaînes de caractères.
+
+Ces deux conversions peuvent être choisies indépendamment.
+
+| Valeur d'origine | Type d'origine | Valeur transformée |
+|---|---|---|
+| `2026` | `number` | `"2026"` |
+| `42` | `number` | `"42"` |
+| `true` | `boolean` | `"true"` |
+| `false` | `boolean` | `"false"` |
+
+Le professeur ajoute directement le transformer correspondant dans la configuration du champ LODEX.
+
+Le type indiqué dans le nom interne tient compte de cette conversion.
+
+Par exemple, une colonne numérique `publicationYear` convertie en chaîne de caractères aura pour nom interne `publicationYear (string)`.
+
+Les données importées restent inchangées.
+
+### Configuration automatique des formats d'affichage
+
+Le professeur adapte les formats d'affichage aux types de données détectés.
+
+Pour les chaînes de caractères, plusieurs formats sont proposés :
+
+- Paragraphe
+- Phrase
+- Titre
+- Markdown
+- Markdown dans une fenêtre modale
+- Code
+- Aucun format
+
+Le format sélectionné est appliqué à l'ensemble des champs textuels concernés, y compris les champs numériques et booléens convertis en chaînes de caractères.
+
+<p align="center">
+  <img src="./docs/image/formatSelection.png" alt="Sélection du format des chaînes de caractères">
+</p>
+
+Les tableaux simples sont automatiquement configurés sous forme de listes non ordonnées, avec le caractère `◉` comme puce.
+
+Par exemple, le tableau suivant :
+
+```json
+["France", "Allemagne", "Espagne"]
+```
+
+sera affiché sous la forme :
+
+◉ France
+
+◉ Allemagne
+
+◉ Espagne
+
+Les structures complexes ne font pas l'objet d'une mise en forme automatique spécifique.
+
+### Création simultanée des champs
+
+Une fois les différents choix effectués, le professeur présente un récapitulatif de la configuration retenue avant de procéder à la déclaration des champs.
+
+Une seule opération permet ainsi de réaliser :
+
+- La déclaration des champs
+- La génération des libellés
+- Le renseignement des noms internes
+- L'ajout des transformers nécessaires
+- L'application des formats d'affichage adaptés
+
+<p align="center">
+  <img src="./docs/image/fieldCreation.png" alt="Création automatique des champs LODEX">
+</p>
+
+### Préservation des champs existants
+
+Le professeur identifie les colonnes pour lesquelles un champ a déjà été déclaré.
+
+Il évite ainsi de créer inutilement des champs supplémentaires et permet de compléter progressivement une configuration existante.
+
+Les colonnes techniques propres au fonctionnement de LODEX sont également exclues de la déclaration automatique.
+
+### Gestion de la visibilité des champs
+
+Par défaut, les champs nouvellement déclarés sont visibles sur les pages des ressources.
+
+Cependant, certaines données peuvent être utiles pour la construction de graphiques, la configuration des facettes ou d'autres traitements, sans pour autant nécessiter un affichage sur les pages des ressources.
+
+Le professeur permet de sélectionner simultanément plusieurs champs afin de :
+
+- Masquer des champs actuellement visibles
+- Rendre visibles des champs précédemment masqués
+
+**Configuration depuis le terminal :**
+
+<p align="center">
+  <img src="./docs/image/fieldVisibility.png" alt="Sélection et masquage de plusieurs champs">
+</p>
+
+**Résultat dans l'interface d'administration de LODEX :**
+
+<p align="center">
+  <img src="./docs/image/hiddenFields.png" alt="Champs visibles et invisibles dans LODEX">
+</p>
+
+Masquer un champ ne signifie pas le supprimer. Sa configuration est conservée et il reste disponible pour les autres usages dans LODEX.
+
+Cette fonctionnalité permet notamment de construire des pages de ressources plus lisibles, en évitant d'afficher des métadonnées techniques ou redondantes.
+
+## 🎯 Des propositions adaptées aux données
+
+Le professeur s'appuie sur les types de données détectés pour adapter les choix proposés lors de la configuration de l'instance.
+
+### Identification visuelle des champs
+
+Des pictogrammes facilitent l'identification des différents usages des champs dans les menus du terminal :
+
+- Champs utilisés sur les pages des ressources
+- Facettes
+- Graphiques
+- Champs de la page d'accueil
+- Champs associés aux sous-ressources
+
+Les indications relatives aux types de données complètent ces informations.
+
+L'utilisateur peut ainsi identifier rapidement la nature et les usages des champs sans avoir à consulter individuellement leur configuration.
+
+### Syndications
+
+Les champs textuels peuvent être proposés pour les différentes syndications :
+
+- Titre
+- Sous-titre
+- Description
+- Détail 1
+- Détail 2
+
+Le professeur permet de modifier une seule syndication ou de redéfinir l'ensemble des syndications.
+
+### Facettes et recherche
+
+Lors de la configuration globale des facettes et des champs de recherche, le professeur propose les champs dont les types de données sont compatibles : chaînes de caractères, nombres et tableaux simples.
+
+Les structures complexes sont écartées de cette sélection.
+
+Deux modes de configuration sont disponibles :
+
+- Modifier ponctuellement certains champs
+- Redéfinir l'ensemble de la configuration
+
+Un récapitulatif permet de visualiser les champs activés et désactivés.
+
+<p align="center">
+  <img src="./docs/image/facetsSummary.png" alt="Récapitulatif de la configuration des facettes">
+</p>
+
+## 📊 Création de graphiques
 
 Cette première version permet de créer six types de graphiques :
 
-- Diagramme en barres
-- Diagramme circulaire
-- Graphe à bulles
-- Diagramme radar
-- Carte de chaleur
-- Graphe de réseau
+| Type de graphique | Nombre de champs sources |
+|---|---|
+| Diagramme en barres | 1 |
+| Diagramme circulaire | 1 |
+| Graphe à bulles | 1 |
+| Diagramme radar | 1 |
+| Carte de chaleur (heatmap) | 2 |
+| Graphe de réseau | 2 |
 
-Les graphiques sont créés à partir des champs déclarés dans LODEX et utilisent les formats et routines natifs de l'application.
+Les graphiques utilisent les formats et routines natifs de LODEX.
+
+Les champs proposés lors de leur création sont sélectionnés en fonction de leur type.
+
+### Configuration des graphiques
+
+Selon le graphique choisi, le professeur permet de configurer :
+
+- Le ou les champs sources
+- Le titre ou le modèle d'intitulé du graphique
+- Le nombre maximal de valeurs
+- Le critère de tri
+- Le sens du tri
+- L'orientation, pour les diagrammes en barres
+
+### Création simultanée de plusieurs graphiques
+
+Pour les visualisations reposant sur un seul champ, le professeur permet de sélectionner plusieurs champs simultanément et de leur appliquer une configuration commune.
+
+Il est ainsi possible de créer plusieurs graphiques en une seule opération.
+
+Le modèle d'intitulé `Répartition par {label}` permet notamment de générer automatiquement un titre personnalisé pour chaque graphique, à partir du libellé du champ correspondant.
+
+Par exemple :
+
+| Champ sélectionné | Titre du graphique généré |
+|---|---|
+| Publication Year | Répartition par Publication Year |
+| Language | Répartition par Language |
+| Countries | Répartition par Countries |
+| Keywords | Répartition par Keywords |
+
+<p align="center">
+  <img src="./docs/image/chartCreation.png" alt="Création simultanée de plusieurs graphiques">
+</p>
+
+L'utilisateur n'a donc pas besoin de connaître les routines de calcul de LODEX ni la structure technique de configuration des graphiques.
+
+## ✨ Du terminal à une instance LODEX
+
+Les opérations réalisées par le professeur sont directement répercutées dans LODEX.
+
+Une fois la configuration terminée et les données publiées, l'utilisateur peut consulter son instance depuis son navigateur.
+
+À partir d'un simple fichier de données, il est ainsi possible de construire une première instance comprenant :
+
+- Des pages de ressources
+- Des libellés de champs plus lisibles
+- Des formats d'affichage adaptés
+- Des syndications
+- Une recherche
+- Des facettes
+- Des graphiques
+
+<p align="center">
+  <img src="./docs/image/finalResult.png" alt="Exemple d'instance LODEX configurée avec le professeur">
+</p>
+
+L'utilisateur peut ensuite poursuivre la personnalisation de son instance depuis l'interface d'administration habituelle de LODEX.
+
+## 🛡️ Vous gardez la maîtrise de votre instance
+
+Le professeur accompagne l'utilisateur sans lui imposer un parcours rigide.
+
+- Les principales opérations font l'objet d'une confirmation.
+- Les étapes du mode guidé peuvent être ignorées.
+- Le parcours guidé peut être interrompu en conservant les modifications déjà effectuées.
+- Le mode libre permet de reprendre la configuration ultérieurement.
+- Les champs peuvent être masqués ou rendus visibles sans être supprimés.
+- Les modifications ponctuelles permettent de conserver le reste de la configuration.
+
+Les opérations sont réalisées directement sur l'instance LODEX. L'interruption du professeur ne constitue donc pas une annulation des modifications précédemment effectuées.
 
 ## Prérequis
 
@@ -267,11 +573,11 @@ Les jeux de données et les instances LODEX ne sont pas supprimés.
 
 El Professor LODEX repose principalement sur :
 
-- Bash pour l'orchestration des opérations ;
-- curl pour les communications avec l'API de LODEX ;
-- jq pour la manipulation des données JSON ;
-- fzf pour les menus et sélections interactives ;
-- Node.js et Socket.IO pour le suivi des imports en temps réel.
+- Bash pour l'orchestration des opérations
+- curl pour les communications avec l'API de LODEX
+- jq pour la manipulation des données JSON
+- fzf pour les menus et sélections interactives
+- Node.js et Socket.IO pour le suivi des imports en temps réel
 
 Aucune modification du code source de LODEX n'est nécessaire.
 
@@ -299,9 +605,6 @@ Ils pourront être déposés dans la rubrique Issues du dépôt GitHub.
 - [Documentation de LODEX](https://www.lodex.fr/docs/)
 - [Code source de LODEX](https://github.com/Inist-CNRS/lodex)
 
----
-
-*El Professor LODEX — Je m'occupe de la technique, vous faites les choix.*
 ## Licence
 
 El Professor LODEX est distribué sous licence libre CeCILL v2.1.
@@ -311,3 +614,7 @@ du logiciel dans les conditions définies par celle-ci.
 
 - [Texte intégral de la licence](LICENSE)
 - [Site officiel de la licence CeCILL](https://cecill.info/)
+
+---
+
+*El Professor LODEX — Je m'occupe de la technique, vous faites les choix.*
