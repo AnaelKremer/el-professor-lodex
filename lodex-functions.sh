@@ -1410,6 +1410,8 @@ lodex-create-chart() {
       --arg title "$TITLE" \
       --arg format "$FORMAT" \
       --arg routine "$ROUTINE_URL" \
+      --arg source "$SOURCE" \
+      --arg source2 "${SOURCE2:-}" \
       --arg order "$ORDER_BY" \
       --arg direction "$DIRECTION" \
       --argjson position "$POSITION" \
@@ -1432,7 +1434,7 @@ lodex-create-chart() {
               advancedMode: false,
               advancedModeSpec: null,
               colors: $multi,
-              fieldToFilter: null,
+              fieldToFilter: $source,
               axisRoundValue: true,
               diagonalCategoryAxis: false,
               diagonalValueAxis: false,
@@ -1450,6 +1452,7 @@ lodex-create-chart() {
           elif $format == "globalPiechart" then
 
             {
+              fieldToFilter: $source,
               advancedMode: false,
               advancedModeSpec: null,
               colors: $multi,
@@ -1463,7 +1466,7 @@ lodex-create-chart() {
           elif $format == "bubbleChart" then
 
             {
-              fieldToFilter: null,
+              fieldToFilter: $source,
               diameter: 500,
               colors: $multi
             }
@@ -1504,7 +1507,8 @@ lodex-create-chart() {
               tooltipTarget: "Target",
               tooltipWeight: "Weight",
               aspectRatio: "1 / 1",
-              fieldToFilter: null
+              fieldToFilterSource: $source,
+              fieldToFilterTarget: $source2
             }
 
           elif $format == "network" then
@@ -1517,8 +1521,8 @@ lodex-create-chart() {
               minRadius: 1,
               maxRadius: 20,
               colors: $mono,
-              fieldToFilter: null,
-              secondFieldToFilter: null
+              fieldToFilter: $source,
+              secondFieldToFilter: $source2
             }
 
           else
@@ -1598,9 +1602,18 @@ lodex-publish() {
 
   echo "Instance : $INSTANCE"
 
-  lodex-confirm "On lance la publication ?" n || return $?
-
-  [[ "$CONFIRM" =~ ^[oO]$ ]] || return 1
+  case "${1:-}" in
+    --yes)
+      ;;
+    "")
+      lodex-confirm "On lance la publication ?" n || return $?
+      [[ "$CONFIRM" =~ ^[oO]$ ]] || return 1
+      ;;
+    *)
+      echo "Option inconnue : $1"
+      return 1
+      ;;
+  esac
 
   RESULT=$(lodex --fail-with-body \
     -X POST "$API/publish") || {
@@ -1615,7 +1628,7 @@ lodex-publish() {
     return 1
   fi
 
-  echo "✓ Demande de publication envoyée."
+  echo "✓ C'est parti ! La demande de publication a été envoyée."
 
 }
 
@@ -1974,11 +1987,18 @@ lodex-wizard-select-fields() {
 
 
     done < <(
-      echo "$FIELDS" | jq -c '
+      echo "$FIELDS" | jq -c --argjson ids "$IDS" '
         .[]
         | select(
             .detectedType == "string" or
             .detectedType == "array" or .detectedType == "number"
+          )
+        | ._id as $id
+        | (($ids | index($id)) != null) as $desired
+        | select(
+            ((.isFacet == true) != $desired)
+            or
+            (((.internalScopes // []) | index("facet") != null) != $desired)
           )
       '
     )
@@ -2442,9 +2462,7 @@ lodex-guided() {
 
   if [[ "$CONFIRM" =~ ^[oO]$ ]]; then
 
-    lodex-publish || return $?
-
-    lodex-success "C'est parti ! La demande de publication a été envoyée."
+    lodex-publish --yes || return $?
 
   else
 
