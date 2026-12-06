@@ -20,7 +20,7 @@ lodex-logout() {
 
   lodex-clear-session || return 1
 
-  lodex-success "Session locale fermée."
+  lodex-success "Vous êtes déconnecté localement."
 
 }
 
@@ -59,10 +59,10 @@ lodex-login() {
   TOKEN=""
   API=""
   INSTANCE=""
-  ENVIRONMENT=$(printf '%s\n' Local Distant | fzf --reverse --height=30% --prompt="Environnement LODEX > ") || return 1
+  ENVIRONMENT=$(printf '%s\n' 'Distant (serveur LODEX en ligne)' 'Local (LODEX installé sur votre ordinateur)' | fzf --reverse --height=30% --prompt="Environnement LODEX > ") || return 1
   case "$ENVIRONMENT" in
-    Local) read -e -i "http://localhost:3000" -p "Adresse LODEX : " BASE_URL || return 1 ;;
-    Distant) read -e -p "Adresse LODEX : " BASE_URL || return 1 ;;
+    "Local ("*) read -e -i "http://localhost:3000" -p "Adresse LODEX : " BASE_URL || return 1 ;;
+    "Distant ("*) read -e -p "Adresse LODEX : " BASE_URL || return 1 ;;
     *) return 1 ;;
   esac
   BASE_URL="${BASE_URL%%\#*}"
@@ -121,10 +121,6 @@ lodex-login() {
 lodex-welcome() {
   clear
 
-  echo "=================================================="
-  echo "              EL PROFESSOR LODEX"
-  echo "=================================================="
-  echo
   echo '                                                   @'
   echo '                                                  @@'
   echo '                                                  @                  @'
@@ -164,6 +160,13 @@ lodex-welcome() {
   echo '    @'
   echo '                                      @'
   echo '                                      @'
+}
+
+lodex-welcome-message() {
+
+  echo "=================================================="
+  echo "              EL PROFESSOR LODEX"
+  echo "=================================================="
   echo
   echo "Bonjour ! Vous avez fait appel au professeur LODEX."
   echo
@@ -172,8 +175,13 @@ lodex-welcome() {
   echo
   echo "Je suis là pour vous aider !"
   echo
-  echo "En quelques étapes, nous allons transformer vos"
-  echo "données brutes en un véritable site LODEX."
+  echo "En quelques étapes, nous allons construire une"
+  echo "première version de votre site LODEX."
+  echo
+  echo "Je vais m'occuper des tâches répétitives et des"
+  echo "configurations fastidieuses pour vous permettre"
+  echo "de vous concentrer sur l'essentiel :"
+  echo "la valorisation de vos données."
   echo
   echo "Je m'occupe de la technique, vous faites les choix."
   echo
@@ -181,7 +189,7 @@ lodex-welcome() {
   echo
   echo "=================================================="
   echo
-  echo "Pour commencer, où allons-nous travailler ?"
+  echo "Pour commencer, comment souhaitez-vous travailler ?"
   echo
 }
 
@@ -232,7 +240,7 @@ lodex-import() (
   echo "Loader   : $LOADER"
   echo
 
-  lodex-confirm "Confirmer l'import ?" n || return $?
+  lodex-confirm "Tout est prêt ! On lance l'import ?" n || return $?
 
   if [[ "$CONFIRM" != "o" && "$CONFIRM" != "O" ]]; then
     echo "Import annulé."
@@ -520,7 +528,7 @@ lodex-create-fields() {
     echo
 
     if (( NUMBER_COUNT > 0 )); then
-      lodex-confirm "Convertir les nombres en chaînes ($NUMBER_COUNT champs) ?" o || return $?
+      lodex-confirm "Souhaitez-vous convertir les nombres en chaînes de caractères ($NUMBER_COUNT champs) ?" o || return $?
 
       if [[ "$CONFIRM" == "o" ]]; then
         CONVERT_NUMBER=true
@@ -531,7 +539,7 @@ lodex-create-fields() {
     fi
 
     if (( BOOLEAN_COUNT > 0 )); then
-      lodex-confirm "Convertir les booléens en chaînes ($BOOLEAN_COUNT champs) ?" o || return $?
+      lodex-confirm "Souhaitez-vous convertir les booléens en chaînes de caractères ($BOOLEAN_COUNT champs) ?" o || return $?
 
       if [[ "$CONFIRM" == "o" ]]; then
         CONVERT_BOOLEAN=true
@@ -568,7 +576,7 @@ lodex-create-fields() {
     echo "  Format des tableaux      : $ARRAY_FORMAT"
     echo
 
-    lodex-confirm "Créer les champs avec cette configuration ?" o || return $?
+    lodex-confirm "Cette configuration vous convient ? Je peux créer les champs ?" o || return $?
 
     if [[ "$CONFIRM" != "o" ]]; then
       echo "Création annulée."
@@ -774,7 +782,7 @@ lodex-create-fields() {
   done <<< "$COLUMN_LIST"
 
   echo
-  lodex-success "Déclaration terminée : $CREATED champ(s) créé(s)."
+  lodex-success "Et voilà ! $CREATED champ(s) créé(s)."
 }
 
 
@@ -887,15 +895,15 @@ lodex-set-single-syndication() {
 
     if [[ -n "$EXISTING" ]]; then
       echo
-      echo "Attention : cette syndication est déjà attribuée à :"
+      echo "Attention : le rôle « $ROLE » est déjà attribué au champ suivant :"
       echo "$EXISTING"
-      echo "Elle sera réattribuée au champ $LABEL."
+      echo "Si vous confirmez, il sera attribué au champ $LABEL."
     fi
 
   fi
 
   echo
-  lodex-confirm "Confirmer ?" n
+  lodex-confirm "On applique cette modification ?" n
 
   [[ "$CONFIRM" =~ ^[oO]$ ]] || return 1
 
@@ -996,9 +1004,12 @@ lodex-configure-fields() {
   done <<< "$SELECTED"
 
   echo
-  lodex-confirm "Confirmer ?" n
+  lodex-confirm "Vous confirmez cette modification ?" n
 
-  [[ "$CONFIRM" =~ ^[oO]$ ]] || return 1
+  [[ "$CONFIRM" =~ ^[oO]$ ]] || {
+    echo "On conserve la configuration actuelle."
+    return 1
+  }
 
   # Traitement des facettes
   if [[ "$PROPERTY" == "isFacet" ]]; then
@@ -1148,6 +1159,21 @@ lodex-list-fields() {
     | @tsv
   ' | column -t -s $'\t'
 
+}
+
+lodex-label-to-title() {
+  local WORD
+  local -a WORDS
+
+  read -r -a WORDS <<< "$1"
+
+  for WORD in "${WORDS[@]}"; do
+    if [[ "$WORD" == "${WORD^^}" ]]; then
+      printf '%s\n' "$WORD"
+    else
+      printf '%s\n' "${WORD,,}"
+    fi
+  done | paste -sd ' ' -
 }
 
 lodex-create-chart() {
@@ -1322,8 +1348,8 @@ lodex-create-chart() {
 
   while IFS=$'\t' read -r SOURCE LABEL; do
 
-    TITLE="${TITLE_TEMPLATE//\{label\}/$LABEL}"
-    TITLE="${TITLE//\{label2\}/${LABEL2:-}}"
+    TITLE="${TITLE_TEMPLATE//\{label\}/$(lodex-label-to-title "$LABEL")}"
+    TITLE="${TITLE//\{label2\}/$(lodex-label-to-title "${LABEL2:-}")}"
 
     echo " - $TITLE"
 
@@ -1331,7 +1357,7 @@ lodex-create-chart() {
 
   echo
 
-  lodex-confirm "Confirmer la création ?" n || return $?
+  lodex-confirm "Tout est prêt ! On crée les graphiques ?" n || return $?
 
   if [[ ! "$CONFIRM" =~ ^[oO]$ ]]; then
     echo "Création annulée."
@@ -1346,8 +1372,8 @@ lodex-create-chart() {
 
   while IFS=$'\t' read -r SOURCE LABEL; do
 
-    TITLE="${TITLE_TEMPLATE//\{label\}/$LABEL}"
-    TITLE="${TITLE//\{label2\}/${LABEL2:-}}"
+    TITLE="${TITLE_TEMPLATE//\{label\}/$(lodex-label-to-title "$LABEL")}"
+    TITLE="${TITLE//\{label2\}/$(lodex-label-to-title "${LABEL2:-}")}"
 
     local ROUTINE_URL
 
@@ -1572,7 +1598,7 @@ lodex-publish() {
 
   echo "Instance : $INSTANCE"
 
-  lodex-confirm "Confirmer la publication ?" n || return $?
+  lodex-confirm "On lance la publication ?" n || return $?
 
   [[ "$CONFIRM" =~ ^[oO]$ ]] || return 1
 
@@ -1671,25 +1697,32 @@ lodex-detect-types() {
 lodex-wizard-syndication() {
 
   local FIELDS OPTIONS SELECTED
-  local ROLE OVERVIEW FIELD_ID LABEL
+  local ROLE OVERVIEW FIELD_ID LABEL QUESTION
   local CHOICES='[]'
   local PAYLOAD CONFIRM CURRENT
 
   FIELDS=$(lodex-detect-types) || return 1
 
-  echo "Donnons une identité à vos ressources !"
-  echo "Seuls les champs textuels sont proposés."
-  echo "Échap : annuler toute cette étape."
+  [[ "${LODEX_GUIDED:-false}" == true ]] || echo "Donnons une identité à vos ressources !"
+  echo "Les syndications permettent de choisir les informations"
+  echo "qui présenteront vos ressources dans les résultats"
+  echo "de recherche."
+  echo
+  echo "Pour vous faciliter la tâche, je ne vous propose"
+  echo "que les champs textuels."
+  echo
+  echo "Vous pouvez laisser certaines syndications non renseignées."
+  echo "Échap : conserver la configuration actuelle."
   echo
 
   for OVERVIEW in 1 6 2 3 4; do
 
     case "$OVERVIEW" in
-      1) ROLE="Titre" ;;
-      6) ROLE="Sous-titre" ;;
-      2) ROLE="Description" ;;
-      3) ROLE="Détail 1" ;;
-      4) ROLE="Détail 2" ;;
+      1) ROLE="Titre"; QUESTION="Quel champ servira de titre ?" ;;
+      6) ROLE="Sous-titre"; QUESTION="Quel champ servira de sous-titre ?" ;;
+      2) ROLE="Description"; QUESTION="Quel champ décrira vos ressources ?" ;;
+      3) ROLE="Détail 1"; QUESTION="Quelle première information complémentaire afficher ?" ;;
+      4) ROLE="Détail 2"; QUESTION="Quelle seconde information complémentaire afficher ?" ;;
     esac
 
     OPTIONS=$(echo "$FIELDS" | jq -r \
@@ -1698,7 +1731,7 @@ lodex-wizard-syndication() {
 
       ($choices | map(.id)) as $used |
 
-      ["NONE", "Aucun champ"],
+      ["NONE", "Ne pas renseigner cette syndication"],
       (
         .[]
         | select(.detectedType == "string")
@@ -1723,8 +1756,8 @@ lodex-wizard-syndication() {
         --height=40% \
         --delimiter=$'\t' \
         --with-nth=2 \
-        --prompt="$ROLE > ") || {
-          echo "Syndications inchangées."
+        --prompt="$QUESTION > ") || {
+          echo "On conserve les syndications actuelles."
           return 0
         }
 
@@ -1746,7 +1779,7 @@ lodex-wizard-syndication() {
   done
 
   echo
-  echo "Syndications proposées :"
+  echo "Voici la présentation retenue pour vos ressources :"
   echo
 
   echo "$CHOICES" | jq -r '
@@ -1754,9 +1787,12 @@ lodex-wizard-syndication() {
   ' | column -t -s $'\t'
 
   echo
-  lodex-confirm "Appliquer ces syndications ?" n || return $?
+  lodex-confirm "Cette présentation vous convient ?" n || return $?
 
-  [[ "$CONFIRM" =~ ^[oO]$ ]] || return 0
+  [[ "$CONFIRM" =~ ^[oO]$ ]] || {
+    echo "On conserve les syndications actuelles."
+    return 0
+  }
 
   # Retrait des anciennes syndications
   for OVERVIEW in 1 6 2 3 4; do
@@ -1788,7 +1824,7 @@ lodex-wizard-syndication() {
     echo "$CHOICES" | jq -c '.[] | select(.id != "NONE")'
   )
 
-  echo "Syndications configurées."
+  echo "Et voilà ! Vos champs sont syndiqués, ils peuvent désormais faire valoir leurs droits !"
 
 }
 
@@ -1799,18 +1835,39 @@ lodex-wizard-select-fields() {
   local PROPERTY="$1"
   local FIELDS OPTIONS SELECTED IDS
   local PAYLOAD FIELD FIELD_ID LABEL
-  local LABEL_ACTION CONFIRM
+  local LABEL_ACTION CONFIRM QUESTION MENU_PROMPT RECAP CANCEL SUCCESS
 
   case "$PROPERTY" in
 
     isFacet)
       LABEL_ACTION="Facettes"
-      echo "Aidons vos visiteurs à s'y retrouver !"
+      [[ "${LODEX_GUIDED:-false}" == true ]] || echo "Aidons vos visiteurs à s'y retrouver !"
+      echo "Les facettes permettent de filtrer vos ressources"
+      echo "selon différents critères : année, pays, mots-clés..."
+      echo
+      echo "Je vous propose uniquement les champs compatibles."
+      echo "À vous de choisir les filtres les plus pertinents !"
+      QUESTION="Cette sélection de facettes vous convient ?"
+      MENU_PROMPT="Champs à utiliser comme facettes"
+      RECAP="Voici les facettes que vous avez choisies :"
+      CANCEL="On conserve les facettes actuelles."
+      SUCCESS="C'est fait ! Vos facettes sont configurées"
       ;;
 
     searchable)
       LABEL_ACTION="Recherche"
-      echo "Faisons en sorte que rien ne leur échappe !"
+      [[ "${LODEX_GUIDED:-false}" == true ]] || echo "Facilitons la recherche dans vos données !"
+      echo "Il n'est pas forcément utile de rechercher dans"
+      echo "tous les champs de votre corpus."
+      echo
+      echo "Je vous propose les champs compatibles."
+      echo "Sélectionnez ceux dont le contenu présente"
+      echo "un intérêt pour la recherche."
+      QUESTION="Cette configuration de la recherche vous convient ?"
+      MENU_PROMPT="Champs dans lesquels rechercher"
+      RECAP="Voici les champs dans lesquels vos visiteurs pourront effectuer leurs recherches :"
+      CANCEL="On conserve la configuration actuelle de la recherche."
+      SUCCESS="C'est fait ! Vos champs de recherche sont configurés"
       ;;
 
     *)
@@ -1824,7 +1881,7 @@ lodex-wizard-select-fields() {
   OPTIONS=$(echo "$FIELDS" | jq -r \
     --arg property "$PROPERTY" '
 
-    ["NONE", "Aucun champ", ""],
+    ["NONE", "Désactiver tous les champs compatibles", ""],
     (
       .[]
       | select(
@@ -1851,10 +1908,10 @@ lodex-wizard-select-fields() {
       --height=60% \
       --delimiter=$'\t' \
       --with-nth=2,3 \
-      --prompt="$LABEL_ACTION > " \
+      --prompt="$MENU_PROMPT > " \
       --header="TAB : sélectionner | Entrée : valider | Échap : passer"
   ) || {
-    echo "Configuration inchangée."
+    echo "$CANCEL"
     return 0
   }
 
@@ -1864,7 +1921,7 @@ lodex-wizard-select-fields() {
   if echo "$IDS" | jq -e 'index("NONE") != null' > /dev/null; then
 
     if [[ $(echo "$IDS" | jq 'length') != 1 ]]; then
-      echo "Sélection incompatible : Aucun champ et d'autres champs."
+      echo "Vous ne pouvez pas désactiver tous les champs et en sélectionner simultanément."
       return 1
     fi
 
@@ -1873,10 +1930,10 @@ lodex-wizard-select-fields() {
   fi
 
   echo
-  echo "$LABEL_ACTION : configuration proposée"
+  echo "$RECAP"
 
   if [[ "$IDS" == "[]" ]]; then
-    echo "Aucun champ actif."
+    echo "Aucun champ compatible ne sera activé."
   else
     printf '%s\n' "$SELECTED" | cut -f2
   fi
@@ -1884,9 +1941,12 @@ lodex-wizard-select-fields() {
   echo
   echo "Les champs compatibles non sélectionnés seront désactivés."
 
-  lodex-confirm "Appliquer cette configuration ?" n || return $?
+  lodex-confirm "$QUESTION" n || return $?
 
-  [[ "$CONFIRM" =~ ^[oO]$ ]] || return 0
+  [[ "$CONFIRM" =~ ^[oO]$ ]] || {
+    echo "$CANCEL"
+    return 0
+  }
 
   if [[ "$PROPERTY" == "isFacet" ]]; then
 
@@ -2003,7 +2063,7 @@ lodex-wizard-select-fields() {
   done <<< "$SUMMARY"
 
   echo
-  lodex-success "Configuration enregistrée ($ACTIVE champ(s) activé(s) sur $TOTAL)."
+  lodex-success "$SUCCESS ($ACTIVE champ(s) activé(s) sur $TOTAL)."
 
 }
 
@@ -2128,7 +2188,7 @@ lodex-set-visibility() {
         --prompt="Champs > " \
         --header="TAB : sélectionner | Entrée : valider | Échap : passer"
   ) || {
-    lodex-skipped "Visibilité inchangée."
+    lodex-skipped "On conserve la visibilité actuelle des champs."
     return 0
   }
 
@@ -2153,10 +2213,10 @@ lodex-set-visibility() {
   echo
   echo "Les autres champs resteront inchangés."
 
-  lodex-confirm "Appliquer cette configuration ?" n || return $?
+  lodex-confirm "On modifie la visibilité de ces champs ?" n || return $?
 
   if [[ ! "$CONFIRM" =~ ^[oO]$ ]]; then
-    lodex-skipped "Visibilité inchangée."
+    lodex-skipped "On conserve la visibilité actuelle des champs."
     return 0
   fi
 
@@ -2204,7 +2264,7 @@ lodex-set-visibility() {
   done <<< "$FIELD_LIST"
 
   echo
-  lodex-success "$COUNT champ(s) modifié(s)."
+  lodex-success "C'est fait ! $COUNT champ(s) modifié(s)."
 
 }
 
@@ -2222,10 +2282,10 @@ lodex-guided() {
   echo "Instance : $INSTANCE"
   echo
 
-  lodex-confirm "Continuer sur cette instance ?" n || return $?
+  lodex-confirm "C'est bien sur cette instance que nous allons travailler ?" n || return $?
 
   if [[ ! "$CONFIRM" =~ ^[oO]$ ]]; then
-    echo "Assistant annulé."
+    echo "Très bien, nous nous arrêtons ici pour le moment."
     return 1
   fi
 
@@ -2236,17 +2296,17 @@ lodex-guided() {
     "Commençons par récupérer vos précieuses données !" \
     2
 
-  lodex-confirm "Importer des données ?" o || return $?
+  lodex-confirm "Souhaitez-vous importer des données ?" o || return $?
 
   if [[ "$CONFIRM" =~ ^[oO]$ ]]; then
 
     lodex-import || return $?
 
-    lodex-success "Import des données terminé."
+    lodex-success "Parfait ! Vos données sont importées."
 
   else
 
-    lodex-skipped "Import des données ignoré."
+    lodex-skipped "On passe l'étape d'import."
 
   fi
 
@@ -2254,19 +2314,19 @@ lodex-guided() {
 
   lodex-step 3 \
     "CRÉATION ET VISIBILITÉ DES CHAMPS" \
-    "Transformons vos colonnes en champs LODEX."
+    "Je vais vous épargner la déclaration manuelle de tous vos champs !"
 
-  lodex-confirm "Créer automatiquement les champs ?" o || return $?
+  lodex-confirm "Vous me laissez déclarer les champs automatiquement ?" o || return $?
 
   if [[ "$CONFIRM" =~ ^[oO]$ ]]; then
 
     lodex-create-fields --auto --capitalize --interactive || return $?
 
-    lodex-success "Déclaration des champs terminée."
+    lodex-success "Voilà une bonne chose de faite !"
 
   else
 
-    lodex-skipped "Création des champs ignorée."
+    lodex-skipped "On passe l'étape de déclaration des champs."
 
   fi
 
@@ -2279,7 +2339,11 @@ lodex-guided() {
   echo "Par défaut, tous les champs nouvellement créés"
   echo "sont visibles sur les pages des ressources."
   echo
-  echo "Vous pouvez sélectionner les champs à masquer."
+  echo "Mais toutes les informations de votre corpus"
+  echo "ne méritent pas forcément d'être affichées."
+  echo
+  echo "Vous pouvez choisir les champs à masquer,"
+  echo "sans pour autant supprimer leurs données."
   echo
 
   lodex-confirm "Masquer certains champs ?" n || return $?
@@ -2290,7 +2354,7 @@ lodex-guided() {
 
   else
 
-    lodex-skipped "Visibilité inchangée."
+    lodex-skipped "On conserve la visibilité actuelle des champs."
 
   fi
 
@@ -2298,7 +2362,7 @@ lodex-guided() {
 
   lodex-step 4 \
     "SYNDICATION DES CHAMPS" \
-    "Donnons une identité à vos ressources."
+    "Donnons une identité à vos ressources !"
 
   lodex-wizard-syndication || return $?
 
@@ -2306,7 +2370,7 @@ lodex-guided() {
 
   lodex-step 5 \
     "CONFIGURATION DES FACETTES" \
-    "Choisissons les filtres de votre futur site."
+    "Aidons vos visiteurs à s'y retrouver !"
 
   lodex-wizard-select-fields isFacet || return $?
 
@@ -2314,7 +2378,7 @@ lodex-guided() {
 
   lodex-step 6 \
     "CONFIGURATION DE LA RECHERCHE" \
-    "Choisissons les champs dans lesquels effectuer les recherches."
+    "Facilitons la recherche dans vos données !"
 
   lodex-wizard-select-fields searchable || return $?
 
@@ -2324,9 +2388,19 @@ lodex-guided() {
     "CRÉATION DES GRAPHIQUES" \
     "Il est temps de faire parler vos données !"
 
+  echo "Je peux vous aider à créer plusieurs types de graphiques"
+  echo "à partir des champs de votre corpus."
+  echo
+  echo "Vous choisissez les informations à représenter,"
+  echo "je m'occupe de leur configuration."
+  echo
   while true; do
 
-    lodex-confirm "Créer des graphiques ?" n || return $?
+    if [[ "$CHART_CREATED" == true ]]; then
+      lodex-confirm "Souhaitez-vous créer d'autres graphiques ?" n || return $?
+    else
+      lodex-confirm "Et si nous ajoutions quelques graphiques ?" n || return $?
+    fi
 
     [[ "$CONFIRM" =~ ^[oO]$ ]] || break
 
@@ -2350,11 +2424,11 @@ lodex-guided() {
 
   if [[ "$CHART_CREATED" == true ]]; then
 
-    lodex-success "Étape de création des graphiques terminée."
+    lodex-success "Nous en avons terminé avec les graphiques."
 
   else
 
-    lodex-skipped "Aucune création de graphique confirmée."
+    lodex-skipped "Pas de nouveau graphique pour le moment."
 
   fi
 
@@ -2362,19 +2436,19 @@ lodex-guided() {
 
   lodex-step 8 \
     "PUBLICATION DES DONNÉES" \
-    "Dernière étape : rendons votre site accessible !"
+    "Dernière étape : rendons vos données accessibles à vos visiteurs !"
 
-  lodex-confirm "Publier les données ?" o || return $?
+  lodex-confirm "Souhaitez-vous maintenant publier vos données ?" o || return $?
 
   if [[ "$CONFIRM" =~ ^[oO]$ ]]; then
 
     lodex-publish || return $?
 
-    lodex-success "Demande de publication envoyée."
+    lodex-success "C'est parti ! La demande de publication a été envoyée."
 
   else
 
-    lodex-skipped "Publication ignorée."
+    lodex-skipped "Nous ne publions pas les données pour le moment."
 
   fi
 
@@ -2390,7 +2464,14 @@ lodex-guided() {
   printf '\033[0m'
 
   echo
-  echo "Le professeur a terminé son travail !"
+  echo "Et voilà ! Nous avons terminé notre parcours ensemble."
+  echo
+  echo "J'espère vous avoir épargné quelques tâches fastidieuses !"
+  echo
+  echo "À vous maintenant de poursuivre la valorisation de vos"
+  echo "données et la personnalisation de votre site LODEX."
+  echo
+  echo "Voici le récapitulatif de notre travail."
   echo
 
   lodex-status
@@ -2404,17 +2485,12 @@ lodex-guided() {
 lodex-confirm() {
 
   local QUESTION="$1"
-  local DEFAULT="${2:-n}"
   local ANSWER PROMPT
 
-  if [[ "$DEFAULT" == "o" ]]; then
-    PROMPT="[O/n]"
-  else
-    PROMPT="[o/N]"
-  fi
+  PROMPT="[o/n]"
 
   if [[ "${LODEX_GUIDED:-false}" == true ]]; then
-    PROMPT="${PROMPT%]}/q]"
+    PROMPT="[o/n/q]"
   fi
 
   while true; do
@@ -2443,11 +2519,6 @@ lodex-confirm() {
         fi
 
         echo "Réponse invalide. Veuillez saisir o ou n."
-        ;;
-
-      "")
-        CONFIRM="$DEFAULT"
-        return 0
         ;;
 
       *)
@@ -2725,7 +2796,7 @@ lodex-menu() {
     fi
 
     echo
-    read -r -p "Entrée pour revenir au menu..." || break
+    read -r -p "Appuyez sur Entrée pour revenir au menu..." || break
 
   done
 
@@ -2748,6 +2819,13 @@ el-professor-lodex() {
   local LODEX_GUIDED=false
 
   lodex-welcome
+
+  echo
+  read -r -p "Appuyez sur Entrée pour commencer..." || return 0
+
+  clear
+
+  lodex-welcome-message
 
   while true; do
 
@@ -2775,11 +2853,12 @@ el-professor-lodex() {
         case "$RC" in
 
           0)
-            lodex-success "Parcours guidé terminé."
+            echo "Mon travail ne s’arrête pas là !"
+            echo "Vous pouvez toujours faire appel à moi en mode libre."
             ;;
 
           99)
-            lodex-skipped "Parcours guidé interrompu."
+            lodex-skipped "Nous nous arrêtons ici pour le moment."
             echo
             echo "Les modifications déjà effectuées sont conservées."
             ;;
@@ -2817,7 +2896,7 @@ el-professor-lodex() {
 
         lodex-help
 
-        read -r -p "Entrée pour revenir au menu..." || return 0
+        read -r -p "Appuyez sur Entrée pour revenir au menu..." || return 0
         ;;
 
       "Quitter")
@@ -2887,11 +2966,11 @@ lodex-unpublish() {
 
   echo
 
-  lodex-confirm "Confirmer la dépublication ?" n || return $?
+  lodex-confirm "Souhaitez-vous vraiment dépublier les données ?" n || return $?
 
   if [[ ! "$CONFIRM" =~ ^[oO]$ ]]; then
 
-    lodex-skipped "Dépublication annulée."
+    lodex-skipped "Très bien, les données restent publiées."
     return 0
 
   fi
@@ -2919,6 +2998,6 @@ lodex-unpublish() {
   fi
 
   echo
-  lodex-success "Dépublication terminée avec succès."
+  lodex-success "C'est fait ! Vos données sont dépubliées."
 
 }

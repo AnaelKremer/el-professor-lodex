@@ -6,9 +6,11 @@
   <img src="./docs/image/elProfessorASCII.png" alt="El Professor LODEX" width="650">
 </p>
 
-El Professor LODEX est un assistant interactif en ligne de commande permettant de configurer et d'administrer une instance [LODEX](https://www.lodex.fr/) directement depuis un terminal.
+El Professor LODEX est un assistant expérimental en ligne de commande qui s'appuie sur l'API de [LODEX](https://www.lodex.fr/) pour simplifier la configuration et l'administration d'une instance.
 
-Il s'appuie sur l'API de LODEX pour automatiser certaines opérations répétitives et faciliter la création de sites de valorisation de données.
+Au-delà des opérations habituellement réalisées depuis l'interface d'administration, il propose des fonctionnalités inédites en combinant et en automatisant plusieurs opérations permises par l'API. Il permet ainsi d'effectuer en quelques instants des tâches qui nécessiteraient autrement de nombreuses manipulations manuelles.
+
+Son objectif n'est pas de livrer un site LODEX clé en main, mais de vous épargner les tâches répétitives et les configurations fastidieuses afin de vous permettre de vous concentrer sur l'essentiel : la valorisation de vos données.
 
 > **Proof of Concept (POC) — Version expérimentale**
 >
@@ -20,7 +22,19 @@ La configuration d'une instance LODEX nécessite plusieurs opérations : import 
 
 El Professor LODEX propose d'accompagner l'utilisateur dans ces différentes étapes, tout en lui laissant la maîtrise de ses choix.
 
-Il ne remplace pas l'interface d'administration de LODEX, mais constitue un outil complémentaire permettant d'accélérer certaines opérations.
+Il ne remplace pas l'interface d'administration de LODEX, mais constitue un outil complémentaire, aussi bien pour préparer une nouvelle instance que pour intervenir sur une instance déjà configurée.
+
+### Des fonctionnalités inédites et des gains de temps
+
+Le professeur ne se limite pas à reproduire les opérations de l'interface d'administration dans un terminal. Il combine plusieurs appels à l'API pour proposer notamment :
+
+- Une analyse automatique des types de données à partir d'un échantillon du corpus.
+- La déclaration en masse des champs, avec génération de libellés, renseignement des noms internes, transformers et formats adaptés.
+- Des sélections de champs adaptées aux types de données pour certaines opérations de configuration.
+- La modification simultanée de la visibilité de plusieurs champs.
+- La création en série de graphiques partageant une configuration commune, avec des titres générés automatiquement.
+
+Ces fonctionnalités associent des possibilités inédites dans l'interface et l'automatisation d'opérations déjà disponibles dans LODEX.
 
 ## Fonctionnalités
 
@@ -46,7 +60,7 @@ Il ne remplace pas l'interface d'administration de LODEX, mais constitue un outi
 
 ### Le parcours guidé
 
-Le professeur vous accompagne dans les différentes étapes de configuration de votre instance :
+Le professeur vous accompagne dans les principales étapes de configuration initiale de votre instance, afin de constituer une base de travail que vous pourrez ensuite enrichir et personnaliser :
 
 1. Import des données.
 2. Choix du loader.
@@ -57,11 +71,13 @@ Le professeur vous accompagne dans les différentes étapes de configuration de 
 7. Création des graphiques.
 8. Publication.
 
-Chaque étape peut être ignorée. Il est également possible d'interrompre le parcours et de reprendre la configuration ultérieurement en mode libre.
+Les opérations proposées peuvent être ignorées. Il est également possible d'interrompre le parcours et de poursuivre la configuration ultérieurement en mode libre.
 
 ### Le mode libre
 
 Un menu interactif permet d'accéder directement aux différentes fonctionnalités du professeur, sans suivre un ordre prédéfini.
+
+Ce mode est également destiné aux utilisateurs expérimentés qui souhaitent gagner du temps sur des opérations ponctuelles, compléter une configuration existante ou créer de nouveaux graphiques sans reprendre tout le parcours guidé.
 
 Les commandes peuvent également être exécutées individuellement depuis le terminal.
 
@@ -335,10 +351,13 @@ Par exemple :
 
 | Champ sélectionné | Titre du graphique généré |
 |---|---|
-| Publication Year | Répartition par Publication Year |
-| Language | Répartition par Language |
-| Countries | Répartition par Countries |
-| Keywords | Répartition par Keywords |
+| Publication Year | Répartition par publication year |
+| Language | Répartition par language |
+| Countries | Répartition par countries |
+| Keywords | Répartition par keywords |
+| Identifiant DOI | Répartition par identifiant DOI |
+
+Les libellés insérés dans les titres sont convertis en minuscules, à l'exception des mots entièrement en majuscules, comme DOI ou ISSN. Les libellés des champs restent inchangés. Cette règle ne distingue pas les noms propres des autres mots et ne traduit pas les libellés.
 
 <p align="center">
   <img src="./docs/image/chartCreation.png" alt="Création simultanée de plusieurs graphiques">
@@ -346,13 +365,13 @@ Par exemple :
 
 L'utilisateur n'a donc pas besoin de connaître les routines de calcul de LODEX ni la structure technique de configuration des graphiques.
 
-## ✨ Du terminal à une instance LODEX
+## ✨ Du terminal à une première configuration LODEX
 
 Les opérations réalisées par le professeur sont directement répercutées dans LODEX.
 
-Une fois la configuration terminée et les données publiées, l'utilisateur peut consulter son instance depuis son navigateur.
+Lorsque les opérations choisies sont terminées et que la publication a abouti, l'utilisateur peut consulter son instance depuis son navigateur.
 
-À partir d'un simple fichier de données, il est ainsi possible de construire une première instance comprenant :
+À partir d'un simple fichier de données importé dans une instance existante, le professeur permet de préparer une base de travail pouvant comprendre, selon les choix effectués :
 
 - Des pages de ressources
 - Des libellés de champs plus lisibles
@@ -366,15 +385,17 @@ Une fois la configuration terminée et les données publiées, l'utilisateur peu
   <img src="./docs/image/finalResult.png" alt="Exemple d'instance LODEX configurée avec le professeur">
 </p>
 
-L'utilisateur peut ensuite poursuivre la personnalisation de son instance depuis l'interface d'administration habituelle de LODEX.
+Cette illustration présente un exemple de résultat, et non un site livré clé en main. Le professeur prend en charge une partie de la configuration technique ; le choix des visualisations pertinentes, la mise en contexte des données, les enrichissements et la personnalisation éditoriale et graphique restent du ressort de l'utilisateur.
+
+L'utilisateur peut poursuivre ce travail depuis l'interface d'administration habituelle de LODEX et faire de nouveau appel au professeur en mode libre.
 
 ## 🛡️ Vous gardez la maîtrise de votre instance
 
 Le professeur accompagne l'utilisateur sans lui imposer un parcours rigide.
 
-- Les principales opérations font l'objet d'une confirmation.
-- Les étapes du mode guidé peuvent être ignorées.
-- Le parcours guidé peut être interrompu en conservant les modifications déjà effectuées.
+- Les principales opérations font l'objet d'une confirmation explicite (`o` ou `n`), sans réponse par défaut. Une saisie vide ou invalide entraîne une nouvelle demande.
+- Les opérations proposées dans le mode guidé peuvent être ignorées.
+- Le parcours guidé peut être interrompu avec `q` lors des demandes de confirmation, en conservant les modifications déjà effectuées.
 - Le mode libre permet de reprendre la configuration ultérieurement.
 - Les champs peuvent être masqués ou rendus visibles sans être supprimés.
 - Les modifications ponctuelles permettent de conserver le reste de la configuration.
@@ -384,6 +405,8 @@ Les opérations sont réalisées directement sur l'instance LODEX. L'interruptio
 ## Prérequis
 
 El Professor LODEX est destiné aux environnements Linux et Windows avec WSL, utilisant Bash.
+
+Une instance LODEX existante et accessible, locale ou distante, ainsi que des identifiants disposant des droits d'administration sont nécessaires. Le professeur n'installe pas LODEX et ne crée pas l'instance elle-même.
 
 Les principaux outils nécessaires sont :
 
@@ -444,7 +467,12 @@ el-professor-lodex
 
 Choisissez ensuite le parcours guidé ou le mode libre.
 
-Pour vous connecter à une instance distante, renseignez son adresse, son nom ainsi que vos identifiants LODEX.
+Choisissez ensuite votre environnement :
+
+- **Distant (serveur LODEX en ligne)** : renseignez l'adresse HTTPS du serveur ou de l'instance.
+- **Local (LODEX installé sur votre ordinateur)** : l'adresse `http://localhost:3000` est proposée par défaut.
+
+Si l'adresse contient le nom de l'instance, celui-ci est automatiquement proposé. Renseignez ou confirmez le nom de l'instance, puis saisissez vos identifiants LODEX.
 
 Les connexions distantes nécessitent une adresse HTTPS.
 
@@ -465,9 +493,9 @@ Les connexions distantes nécessitent une adresse HTTPS.
 | `lodex-set-syndication` | Configurer les syndications |
 | `lodex-set-facets` | Configurer les facettes |
 | `lodex-set-searchable` | Configurer les champs de recherche |
-| `lodex-create-chart` | Créer un graphique |
-| `lodex-publish` | Publier l'instance |
-| `lodex-unpublish` | Dépublier l'instance |
+| `lodex-create-chart` | Créer un ou plusieurs graphiques |
+| `lodex-publish` | Lancer la publication des données |
+| `lodex-unpublish` | Dépublier les données |
 | `lodex-status` | Consulter le statut de l'instance |
 | `lodex-reset` | Réinitialiser l'instance |
 
